@@ -39,7 +39,6 @@ export type BotMessagePreview = {
 const isFromUser = (message: PreviewableMessage) =>
 	message.role === "user" && (message.origin === "human" || (message.origin === "automation" && message.authoredByUser === true));
 
-/** The messages the chat shows: the user's own, and the replies, less those left for the summary. */
 function shownInBotChat(messages: readonly PreviewableMessage[]): PreviewableMessage[] {
 	const yours = new Set(messages.filter(isFromUser).map((message) => message.turnId));
 	return messages.filter((message) => message.role === "assistant"

@@ -327,7 +327,6 @@ function Timeline({
 	sendAnchor?: SendAnchor;
 	/** Streaming replies' newer text than `snapshot` has (see useConversation's `liveReplies`). */
 	liveReplies?: LiveReplies;
-	/** An orchestrator's chat, where a reply marked for the summary does not show. */
 	orchestrator?: boolean;
 	/** What an empty conversation asks for, when not the default "Start with a task" (an orchestrator's). */
 	emptyHeading?: string;

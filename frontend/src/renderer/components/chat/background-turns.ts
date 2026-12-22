@@ -19,11 +19,9 @@ export const turnUpdates = (items: readonly ConversationItem[], carried: Readonl
 
 const isSteerActivity = (item: ConversationItem): item is ConversationActivity => item.kind === "activity" && isSteer(item) && !item.detail?.senderSessionId;
 
-/** What the user wrote: their prompt, a message relayed from outside, or a steer they typed. */
 const isUsersWords = (item: ConversationItem) =>
 	isUserQueuePrompt(item) || relayedVia(item) !== null || (isSteerActivity(item) && item.detail?.origin !== "automation");
 
-/** Pull request feedback steered into a running turn: it shows as it is, as its own turn would. */
 function isFeedbackSteer(item: ConversationItem): boolean {
 	if (!isSteerActivity(item)) return false;
 	if (item.detail?.senderLabel === CLOUD_PULL_REQUEST_SENDER || item.detail?.pullRequestEvent) return true;
@@ -31,12 +29,10 @@ function isFeedbackSteer(item: ConversationItem): boolean {
 	return automation !== null && "pr" in automation;
 }
 
-// The reports and wakes AO steers in by itself leave a turn AO's.
 const isYours = (item: ConversationItem) =>
 	isUsersWords(item) || isFeedbackSteer(item) ||
 	(item.kind === "activity" && (item.activityKind === "approval" || item.activityKind === "user_input"));
 
-/** The turns the user started or wrote into, where a digest marker is only removed. */
 export const userTurnIds = (items: readonly ConversationItem[]): ReadonlySet<string> =>
 	new Set(items.flatMap((item) => (item.turnId && isUsersWords(item) ? [item.turnId] : [])));
 

@@ -123,7 +123,6 @@ export type ConversationMessage = {
 	files?: MessageFile[];
 	streaming: boolean;
 	delivery?: DeliveryState;
-	/** An automation message the user wrote. */
 	authoredByUser?: boolean;
 	senderLabel?: string;
 	/** Who in a shared Cloud session sent this prompt, when it wasn't the reader. */
