@@ -5697,7 +5697,7 @@ export function Timeline({
 			.map((group) => group.items.some(startsRoutine) ? { ...group, items: group.items.filter((item) => !startsRoutine(item)) } : group)
 			.filter((group) => group.live || group.items.length > 0);
 		const daemonTurns = hideWakeTurns ? wakeTurnIds ?? daemonTurnIds(snapshot.items, snapshot) : undefined;
-		const yourTurns = hideWakeTurns ? userTurnIds(snapshot.items) : undefined;
+		const yourTurns = hideWakeTurns ? userTurnIds(snapshot.items, snapshot.turns) : undefined;
 		const shown = daemonTurns && yourTurns
 			? drawn.flatMap((group) => {
 				const items = shownDigestReplies(shownWakeItems(group.items, group.outcome, daemonTurns), yourTurns);

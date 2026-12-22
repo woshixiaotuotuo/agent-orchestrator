@@ -3,17 +3,20 @@ import { isUnloadedAOTurn, isUsersPrompt, isUsersSteer, shownDigestReplies, show
 import { automationOf, pullRequestFeedbackOf, workerUpdatesOf } from "./automationMessages";
 import type { ConversationItem, ConversationMessage, ConversationSnapshot } from "./types";
 
-export function userTurnIds(items: readonly ConversationItem[]): ReadonlySet<string> {
+export function userTurnIds(items: readonly ConversationItem[], turns: readonly { id: string; hasHumanPrompt?: boolean }[] = []): ReadonlySet<string> {
 	const isUsers = (item: ConversationItem) => item.kind === "message"
 		? item.role === "user" && isUsersPrompt(item)
 		: item.detail?.event === "steer" && isUsersSteer(item.detail);
-	return new Set(items.flatMap((item) => (item.turnId && isUsers(item) ? [item.turnId] : [])));
+	return new Set([
+		...items.flatMap((item) => (item.turnId && isUsers(item) ? [item.turnId] : [])),
+		...turns.flatMap((turn) => (turn.hasHumanPrompt ? [turn.id] : [])),
+	]);
 }
 
 export const OrchestratorUserTurns = createContext<ReadonlySet<string> | null>(null);
 
-export function useOrchestratorUserTurns(items: readonly ConversationItem[], orchestrator: boolean): ReadonlySet<string> | null {
-	const signature = orchestrator ? [...userTurnIds(items)].join("\n") : null;
+export function useOrchestratorUserTurns(snapshot: Pick<ConversationSnapshot, "items" | "turns">, orchestrator: boolean): ReadonlySet<string> | null {
+	const signature = orchestrator ? [...userTurnIds(snapshot.items, snapshot.turns)].join("\n") : null;
 	return useMemo(() => (signature === null ? null : new Set(signature ? signature.split("\n") : [])), [signature]);
 }
 
@@ -39,7 +42,7 @@ export function wakeTurnIds(snapshot: Pick<ConversationSnapshot, "items" | "turn
 		seen.add(item.turnId);
 		if (isAOLead(item) || (!prompted.has(item.turnId) && isUnloadedAOTurn(turns.get(item.turnId), snapshot.hasMoreBefore))) wake.add(item.turnId);
 	}
-	const users = userTurnIds(snapshot.items);
+	const users = userTurnIds(snapshot.items, snapshot.turns);
 	for (const item of snapshot.items) {
 		if (item.turnId && (users.has(item.turnId) || keepsTurnWhole(item))) wake.delete(item.turnId);
 	}

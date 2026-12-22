@@ -578,7 +578,7 @@ function Timeline({
 	const anchor = sendAnchor?.conversationId === snapshot.conversationId ? sendAnchor : undefined;
 	// A message just sent shows at once, drawn from the send until the conversation has it.
 	// Matched against every item: a send the daemon queued sits in the queue, not the list.
-	const yourTurns = useOrchestratorUserTurns(snapshot.items, orchestrator);
+	const yourTurns = useOrchestratorUserTurns(snapshot, orchestrator);
 	const wakeTurns = useWakeTurns(snapshot, orchestrator && orchestratorV2);
 	const items = useMemo(() => {
 		const readable = [...orchestratorItems(readableConversationItems(snapshot, sentTurnId), yourTurns, wakeTurns)];

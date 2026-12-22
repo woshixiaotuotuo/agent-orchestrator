@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ConversationMessage } from "../../types/conversation";
-import { daemonTurnIds, shownWakeItems } from "./background-turns";
+import { daemonTurnIds, shownWakeItems, userTurnIds } from "./background-turns";
 
 const lead = (turnId: string, extra: Partial<ConversationMessage> = {}): ConversationMessage => ({
 	kind: "message", id: `${turnId}-lead`, turnId, sequence: 1, revision: 0, role: "user", origin: "automation",
@@ -25,5 +25,11 @@ describe("shownWakeItems", () => {
 		expect(shownWakeItems(items, undefined, daemonTurnIds(items))).toBe(items);
 		const sent = [lead("sent"), { ...steer, turnId: "sent", detail: { ...steer.detail, senderSessionId: "worker-1" } }];
 		expect(shownWakeItems(sent, undefined, daemonTurnIds(sent))).toBe(sent);
+	});
+});
+
+describe("userTurnIds", () => {
+	it("counts a turn whose prompt is on an older page as the user's, from the daemon's record", () => {
+		expect([...userTurnIds([], [{ id: "long", hasHumanPrompt: true }, { id: "wake", hasHumanPrompt: false }])]).toEqual(["long"]);
 	});
 });

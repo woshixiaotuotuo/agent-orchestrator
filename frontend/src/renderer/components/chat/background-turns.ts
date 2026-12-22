@@ -34,8 +34,11 @@ const isYours = (item: ConversationItem) =>
 	isUsersWords(item) || isFeedbackSteer(item) ||
 	(item.kind === "activity" && (item.activityKind === "approval" || item.activityKind === "user_input"));
 
-export const userTurnIds = (items: readonly ConversationItem[]): ReadonlySet<string> =>
-	new Set(items.flatMap((item) => (item.turnId && isUsersWords(item) ? [item.turnId] : [])));
+export const userTurnIds = (items: readonly ConversationItem[], turns: readonly { id: string; hasHumanPrompt?: boolean }[] = []): ReadonlySet<string> =>
+	new Set([
+		...items.flatMap((item) => (item.turnId && isUsersWords(item) ? [item.turnId] : [])),
+		...turns.flatMap((turn) => (turn.hasHumanPrompt ? [turn.id] : [])),
+	]);
 
 export function turnStanding(items: readonly ConversationItem[], outcome: Outcome, index: WorkerUpdateIndex | null, carried: ReadonlyMap<string, readonly WorkerUpdate[]>): TurnStanding {
 	const { state } = outcome;
