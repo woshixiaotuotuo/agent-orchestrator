@@ -72,6 +72,7 @@ const host = vi.hoisted(() => async (name: string) => {
 vi.mock("../useForeground", () => ({ useForeground: () => true }));
 vi.mock("react-native", async () => ({
 	Alert: { alert: vi.fn() },
+	AppState: { addEventListener: () => ({ remove: () => {} }) },
 	Keyboard: { addListener: () => ({ remove: () => {} }), dismiss: vi.fn() },
 	Platform: { OS: "ios", Version: "18.0", select: (options: Record<string, unknown>) => options.ios ?? options.default },
 	StyleSheet: { create: (styles: object) => styles, absoluteFill: {}, hairlineWidth: 1 },
