@@ -17,10 +17,13 @@ describe("daemonTurnIds", () => {
 
 describe("shownWakeItems", () => {
 	it("keeps a wake turn whole once the user's own annotation is steered into it", () => {
-		const items = [lead("wake"), {
+		const steer = {
 			kind: "activity" as const, id: "steer", turnId: "wake", sequence: 2, revision: 0, activityKind: "system" as const, status: "completed" as const, summary: "Steered", createdAt: "2026-12-20T00:01:00Z",
 			detail: { event: "steer" as const, text: "Make this button blue.", origin: "automation", authoredByUser: true },
-		}];
+		};
+		const items = [lead("wake"), steer];
 		expect(shownWakeItems(items, undefined, daemonTurnIds(items))).toBe(items);
+		const sent = [lead("sent"), { ...steer, turnId: "sent", detail: { ...steer.detail, senderSessionId: "worker-1" } }];
+		expect(shownWakeItems(sent, undefined, daemonTurnIds(sent))).toBe(sent);
 	});
 });

@@ -21,7 +21,7 @@ export const turnUpdates = (items: readonly ConversationItem[], carried: Readonl
 const isSteerActivity = (item: ConversationItem): item is ConversationActivity => item.kind === "activity" && isSteer(item) && !item.detail?.senderSessionId;
 
 const isUsersWords = (item: ConversationItem) =>
-	isUserQueuePrompt(item) || relayedVia(item) !== null || (isSteerActivity(item) && isUsersSteer(item.detail ?? {}));
+	isUserQueuePrompt(item) || relayedVia(item) !== null || (item.kind === "activity" && isSteer(item) && isUsersSteer(item.detail ?? {}));
 
 function isFeedbackSteer(item: ConversationItem): boolean {
 	if (!isSteerActivity(item)) return false;
