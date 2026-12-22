@@ -1813,7 +1813,7 @@ describe("Orchestrator V2 chat", () => {
 		const line = said === "question" ? "Should I merge #28?" : "#28 is green.";
 		const marked = said !== "unmarked";
 		const wake = source !== "pull request feedback";
-		const card = said === "marked" ? (toggle === "on" ? "digest" : undefined) : wake ? "tell" : undefined;
+		const card: "digest" | "tell" | undefined = said === "marked" ? (toggle === "on" ? "digest" : undefined) : wake ? "tell" : undefined;
 		const items: ConversationItem[] = [
 			...lead("t20"),
 			reply("t20", 20, `${marked ? "[digest] " : ""}${line}`),
