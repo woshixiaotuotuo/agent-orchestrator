@@ -43,8 +43,20 @@ describe("latestBotMessagePreview", () => {
 
 	it("previews the reply as plain text", () => {
 		expect(latestBotMessagePreview([
-			message({ sequence: 1, text: "[digest] [Worker 533](ao://sessions/proj/proj-533) opened PR #12. CI is running." }),
+			message({ sequence: 1, text: "[Worker 533](ao://sessions/proj/proj-533) opened PR #12. CI is running." }),
 		])?.text).toBe("Worker 533 opened PR #12.");
+	});
+
+	it("leaves out a reply meant for the summary unless it asks or answers the user", () => {
+		expect(latestBotMessagePreview([
+			message({ sequence: 1, turnId: "t1", text: "Ready to merge." }),
+			message({ sequence: 2, turnId: "t2", text: "[digest] CI is green." }),
+		])?.text).toBe("Ready to merge.");
+		expect(latestBotMessagePreview([message({ sequence: 1, turnId: "t1", text: "[digest] Merge it?" })])?.text).toBe("Merge it?");
+		expect(latestBotMessagePreview([
+			message({ sequence: 1, turnId: "t1", role: "user", origin: "human", text: "Status" }),
+			message({ sequence: 2, turnId: "t1", text: "[digest] All green." }),
+		])?.text).toBe("All green.");
 	});
 
 	it("labels a message with attachments and no words", () => {

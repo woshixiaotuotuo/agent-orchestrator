@@ -243,7 +243,8 @@ import {
 import { cssEase, EASE_DRAWER, EASE_OUT, MOTION_MS, MOTION_S } from "@/lib/motion";
 import { AutomationMessage, ChatReviewerProvider, pullRequestBursts, pullRequestFeedbackOf, ReplacedNotice, SteeredBrowserFeedback, steeredBrowserFeedback, SteeredPullRequestEvent, type PullRequestRef } from "./AutomationMessage";
 import { samePullRequest } from "../../../../../packages/shared/chat/pull-request-automation";
-import { accountFailure, daemonTurnIds, shownWakeItems, turnStanding, turnUpdates } from "./background-turns";
+import { accountFailure, daemonTurnIds, shownWakeItems, turnStanding, turnUpdates, userTurnIds } from "./background-turns";
+import { shownDigestReplies } from "../../../../../packages/shared/chat/digest-reply";
 import { HumanMessageEditor } from "./HumanMessageEditor";
 import { markdownFilePreviewSource } from "../../lib/markdown-file-preview";
 import { ChatLinkProvider, ChatSubagentLinks } from "./ChatMarkdown";
@@ -5696,9 +5697,10 @@ export function Timeline({
 			.map((group) => group.items.some(startsRoutine) ? { ...group, items: group.items.filter((item) => !startsRoutine(item)) } : group)
 			.filter((group) => group.live || group.items.length > 0);
 		const daemonTurns = hideWakeTurns ? wakeTurnIds ?? daemonTurnIds(snapshot.items) : undefined;
-		const shown = daemonTurns
+		const yourTurns = hideWakeTurns ? userTurnIds(snapshot.items) : undefined;
+		const shown = daemonTurns && yourTurns
 			? drawn.flatMap((group) => {
-				const items = shownWakeItems(group.items, group.outcome, daemonTurns);
+				const items = shownDigestReplies(shownWakeItems(group.items, group.outcome, daemonTurns), yourTurns);
 				if (items === group.items) return [group];
 				return items.length > 0 ? [{ ...group, items: [...items] }] : [];
 			})

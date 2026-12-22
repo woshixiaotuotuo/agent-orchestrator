@@ -61,7 +61,7 @@ export function cloudPreviewMessages(events: readonly CloudCpClientEvent[], hide
 		const at = { createdAt: event.createdAt, sequence: event.sequence };
 		if (event.type === "chat.user_message") {
 			const origin = payload.origin === "automation" ? "automation" : "human";
-			messages.push({ role: "user", origin, text: str(payload.displayText) || str(payload.text), ...at });
+			messages.push({ role: "user", origin, text: str(payload.displayText) || str(payload.text), turnId, ...at });
 		} else if (event.type === "chat.activity") {
 			const detail = ((payload.activity as Record<string, unknown> | undefined)?.detail ?? {}) as Record<string, unknown>;
 			const told = detail.event === "orchestrator_message" ? detail.orchestratorMessage as Record<string, unknown> | undefined : undefined;
@@ -73,7 +73,7 @@ export function cloudPreviewMessages(events: readonly CloudCpClientEvent[], hide
 				reply.text += str(payload.text);
 				continue;
 			}
-			const started: PreviewableMessage = { role: "assistant", origin: "provider", text: str(payload.text), ...at };
+			const started: PreviewableMessage = { role: "assistant", origin: "provider", text: str(payload.text), turnId, ...at };
 			replies.set(key, started);
 			messages.push(started);
 		}

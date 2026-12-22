@@ -87,6 +87,7 @@ import { ChatScroll } from "../../modules/chat-scroll";
 import { createFieldReveals, fieldRevealOffset, RevealFocusedField } from "./fieldReveal";
 import { ReplyPacingContext, usePacedReply, type ReplyPacing } from "./usePacedReply";
 import { LiveRepliesContext, useLiveReplyText, type LiveReplies } from "./liveReplies";
+import { orchestratorItems, OrchestratorUserTurns, useOrchestratorUserTurns } from "./orchestratorReplies";
 import { FollowScrollView, glideStyles, useFollowGlide } from "./followGlide";
 import { useReducedMotion } from "../useReducedMotion";
 
@@ -242,6 +243,7 @@ function Timeline({
 	jumpHidden,
 	sendAnchor,
 	liveReplies,
+	orchestrator = false,
 	emptyHeading,
 }: {
 	snapshot: ConversationSnapshot;
@@ -325,6 +327,8 @@ function Timeline({
 	sendAnchor?: SendAnchor;
 	/** Streaming replies' newer text than `snapshot` has (see useConversation's `liveReplies`). */
 	liveReplies?: LiveReplies;
+	/** An orchestrator's chat, where a reply marked for the summary does not show. */
+	orchestrator?: boolean;
 	/** What an empty conversation asks for, when not the default "Start with a task" (an orchestrator's). */
 	emptyHeading?: string;
 }) {
@@ -573,12 +577,13 @@ function Timeline({
 	const anchor = sendAnchor?.conversationId === snapshot.conversationId ? sendAnchor : undefined;
 	// A message just sent shows at once, drawn from the send until the conversation has it.
 	// Matched against every item: a send the daemon queued sits in the queue, not the list.
+	const yourTurns = useOrchestratorUserTurns(snapshot.items, orchestrator);
 	const items = useMemo(() => {
-		const readable = readableConversationItems(snapshot, sentTurnId);
+		const readable = [...orchestratorItems(readableConversationItems(snapshot, sentTurnId), yourTurns)];
 		if (!anchor?.text || snapshot.items.some((item) => matchesSend(item, anchor))) return readable;
 		const optimistic = optimisticSentItem(anchor, newestSequence(snapshot.items));
 		return optimistic ? [...readable, optimistic] : readable;
-	}, [anchor, sentTurnId, snapshot]);
+	}, [anchor, sentTurnId, snapshot, yourTurns]);
 	// Each worker's newest report, read once per item list and kept as the same set
 	// until some worker reports again, so settled rows stay idle while a reply streams.
 	const latestKeys = useMemo(() => latestWorkerUpdateKeys(items), [items]);
@@ -1047,6 +1052,7 @@ function Timeline({
 				<LatestWorkerUpdates.Provider value={latestUpdates}>
 				<ReplyPacingContext.Provider value={pacing}>
 				<LiveRepliesContext.Provider value={liveReplies ?? null}>
+				<OrchestratorUserTurns.Provider value={yourTurns}>
 					<Animated.View style={[styles.timelineWrap, growthLift]}>
 						<RevealFocusedField.Provider value={revealField}>
 						<FlatList<ConversationGroup>
@@ -1172,6 +1178,7 @@ function Timeline({
 						{showJump ? <JumpOverlay hidden={jumpHidden} bottom={bottomInset} drop={composerDeficit} onPress={jumpToLatest} /> : null}
 						{renderScrollComponent ? <Animated.View pointerEvents="none" style={[glideStyles.commit, glide.commitStyle]} /> : null}
 					</Animated.View>
+				</OrchestratorUserTurns.Provider>
 				</LiveRepliesContext.Provider>
 				</ReplyPacingContext.Provider>
 				</LatestWorkerUpdates.Provider>

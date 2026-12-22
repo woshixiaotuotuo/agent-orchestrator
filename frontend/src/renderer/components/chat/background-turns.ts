@@ -1,5 +1,5 @@
-import { isSteer, isUserQueuePrompt, type ConversationItem } from "../../types/conversation";
-import { automationOf } from "./AutomationMessage";
+import { isSteer, isUserQueuePrompt, type ConversationActivity, type ConversationItem } from "../../types/conversation";
+import { automationOf, readAutomation } from "./AutomationMessage";
 import { isOrchestratorGreetingNote } from "./orchestratorGreeting";
 import { finalReply, isTaskTitleUpdate, isWorkerLead, needsYouNow, relayedVia, renamedTitle, workerUpdatesOf, type WorkerUpdate, type WorkerUpdateIndex } from "./WorkerUpdates";
 
@@ -17,9 +17,28 @@ export const accountFailure = ({ state, usageLimit, failureCode }: Outcome) => s
 export const turnUpdates = (items: readonly ConversationItem[], carried: ReadonlyMap<string, readonly WorkerUpdate[]>) =>
 	items.flatMap((item) => [...workerUpdatesOf(item), ...(carried.get(item.id) ?? [])]);
 
+const isSteerActivity = (item: ConversationItem): item is ConversationActivity => item.kind === "activity" && isSteer(item) && !item.detail?.senderSessionId;
+
+/** What the user wrote: their prompt, a message relayed from outside, or a steer they typed. */
+const isUsersWords = (item: ConversationItem) =>
+	isUserQueuePrompt(item) || relayedVia(item) !== null || (isSteerActivity(item) && item.detail?.origin !== "automation");
+
+/** Pull request feedback steered into a running turn: it shows as it is, as its own turn would. */
+function isFeedbackSteer(item: ConversationItem): boolean {
+	if (!isSteerActivity(item)) return false;
+	if (item.detail?.senderLabel === CLOUD_PULL_REQUEST_SENDER || item.detail?.pullRequestEvent) return true;
+	const automation = readAutomation(item.detail?.text ?? "");
+	return automation !== null && "pr" in automation;
+}
+
+// The reports and wakes AO steers in by itself leave a turn AO's.
 const isYours = (item: ConversationItem) =>
-	isUserQueuePrompt(item) || relayedVia(item) !== null ||
-	(item.kind === "activity" && ((isSteer(item) && !item.detail?.senderSessionId) || item.activityKind === "approval" || item.activityKind === "user_input"));
+	isUsersWords(item) || isFeedbackSteer(item) ||
+	(item.kind === "activity" && (item.activityKind === "approval" || item.activityKind === "user_input"));
+
+/** The turns the user started or wrote into, where a digest marker is only removed. */
+export const userTurnIds = (items: readonly ConversationItem[]): ReadonlySet<string> =>
+	new Set(items.flatMap((item) => (item.turnId && isUsersWords(item) ? [item.turnId] : [])));
 
 export function turnStanding(items: readonly ConversationItem[], outcome: Outcome, index: WorkerUpdateIndex | null, carried: ReadonlyMap<string, readonly WorkerUpdate[]>): TurnStanding {
 	const { state } = outcome;

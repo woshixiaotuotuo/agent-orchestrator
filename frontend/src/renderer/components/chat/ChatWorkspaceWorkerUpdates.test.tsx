@@ -1763,6 +1763,38 @@ describe("Orchestrator V2 chat", () => {
 		expect(screen.queryByText(/ready to compare with the current blue/)).not.toBeInTheDocument();
 	});
 
+	const ciPassed = (turnId: string, minute: number): ConversationMessage => ({
+		...automation(turnId, minute, "CI passed on o/r#28 (head abc123). If this completes your task, finish it now."), senderLabel: "GitHub",
+	});
+
+	it("shows no raw digest marker after the CI passed turn AO Cloud opens", () => {
+		renderInMode("v2", [
+			...items,
+			ciPassed("t10", 10), reply("t10", 10, "[digest] Nothing else to do for #28."),
+			ciPassed("t11", 11), reply("t11", 11, "[digest] #28 is green. Should I merge it?"),
+			ciPassed("t12", 12), reply("t12", 12, "#28 is ready to merge."),
+			human("t13", 13, "What does your summary line look like?"), reply("t13", 13, "[digest] Like this one."),
+		]);
+		expect(screen.queryByText(/\[digest\]/)).not.toBeInTheDocument();
+		expect(screen.queryByText(/Nothing else to do/)).not.toBeInTheDocument();
+		for (const shown of ["#28 is green. Should I merge it?", "#28 is ready to merge.", "Like this one."]) {
+			expect(screen.getByText(shown)).toBeInTheDocument();
+		}
+		expect(screen.getAllByText(/GitHub/).length).toBeGreaterThan(0);
+	});
+
+	it("keeps a wake hidden when AO steers a report into it, and drops a digest reply whose prompt is not loaded", () => {
+		renderInMode("v2", [
+			...items,
+			automation("t14", 14, "Why you woke: B needs input.\nWake key: wk_14"),
+			{ kind: "activity", id: "t14-steer", turnId: "t14", sequence: 141, revision: 0, activityKind: "system", status: "completed", summary: "Steered: stuck", detail: { event: "steer", text: "Why you woke: C is stuck.", origin: "automation", senderLabel: "Worker · C" }, createdAt: at(14) },
+			reply("t14", 14, "Looking into C."),
+			reply("t15", 15, "[digest] C is moving again."),
+		]);
+		expect(screen.queryByText("Looking into C.")).not.toBeInTheDocument();
+		expect(screen.queryByText(/C is moving again/)).not.toBeInTheDocument();
+	});
+
 	it("keeps today's view in V1", async () => {
 		const user = userEvent.setup();
 		renderInMode("v1");

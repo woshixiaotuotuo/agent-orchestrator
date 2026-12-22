@@ -1341,6 +1341,7 @@ export function ChatSessionScreen({ session: boardSession }: { session: MobileCh
 				<TurnRecoveryContext.Provider value={turnRecovery}>
 				{timelineMounted ? <ChatTimeline
 					snapshot={snapshot}
+					orchestrator={isOrchestrator}
 					liveReplies={conversation.liveReplies}
 					loadingOlder={conversation.loadingOlder}
 					olderError={conversation.olderError}
