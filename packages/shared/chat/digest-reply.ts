@@ -22,13 +22,14 @@ type Written = { origin?: string; authoredByUser?: boolean; senderSessionId?: st
 
 const RELAYED = /^\[via [^\]\n]+\]/;
 
-const relayedOrAuthored = ({ authoredByUser, text }: Written) => authoredByUser === true || RELAYED.test(text ?? "");
+const relayed = ({ text }: Written) => RELAYED.test(text ?? "");
 
 export const isUsersPrompt = (message: Written) =>
-	!message.senderSessionId && (message.origin === "human" || (message.origin === "automation" && relayedOrAuthored(message)));
+	message.authoredByUser === true ||
+	(!message.senderSessionId && (message.origin === "human" || (message.origin === "automation" && relayed(message))));
 
 export const isUsersSteer = (detail: Written) =>
-	!detail.senderSessionId && (detail.origin !== "automation" || relayedOrAuthored(detail));
+	detail.authoredByUser === true || (!detail.senderSessionId && (detail.origin !== "automation" || relayed(detail)));
 
 type Reply = { kind: string; role?: string; text?: string; streaming?: boolean; turnId?: string };
 
@@ -39,16 +40,7 @@ type LoadedTurn = { hasHumanPrompt?: boolean; hasEventPrompt?: boolean };
 export const isUnloadedAOTurn = (turn: LoadedTurn | undefined, hasMoreBefore: boolean) =>
 	!turn?.hasHumanPrompt && Boolean(turn?.hasEventPrompt || hasMoreBefore);
 
-function backgroundTurns(items: readonly Reply[], yourTurns: ReadonlySet<string>): ReadonlySet<string> {
-	const last = new Map<string, string>();
-	for (const item of items) {
-		if (item.kind === "message" && item.role === "assistant" && item.turnId && item.text?.trim()) last.set(item.turnId, item.text);
-	}
-	return new Set([...last].flatMap(([turnId, text]) => (!yourTurns.has(turnId) && shownReplyText(text, { yours: false }) === undefined ? [turnId] : [])));
-}
-
 export function shownDigestReplies<T extends Reply>(items: readonly T[], yourTurns: ReadonlySet<string>, { keepStreaming = false } = {}): readonly T[] {
-	const background = backgroundTurns(items, yourTurns);
 	let changed = false;
 	const shown: T[] = [];
 	for (const item of items) {
@@ -56,8 +48,7 @@ export function shownDigestReplies<T extends Reply>(items: readonly T[], yourTur
 			shown.push(item);
 			continue;
 		}
-		const note = item.turnId !== undefined && background.has(item.turnId) && !mentionsQuestion(item.text);
-		const text = note ? undefined : shownReplyText(item.text, { yours: item.turnId !== undefined && yourTurns.has(item.turnId), streaming: item.streaming });
+		const text = shownReplyText(item.text, { yours: item.turnId !== undefined && yourTurns.has(item.turnId), streaming: item.streaming });
 		if (text === item.text || (text === undefined && keepStreaming && item.streaming)) {
 			shown.push(item);
 			continue;

@@ -1030,7 +1030,7 @@ export function CloudSessionScreen({ sessionId, orgId: routeOrgId }: {
 							<ChatTimeline
 								snapshot={shownSnapshot ?? snapshot}
 								orchestrator={session?.kind === "orchestrator"}
-								orchestratorV2={projects.find((item) => item.id === session?.projectId)?.orchestratorMode === "v2"}
+								orchestratorV2={sessionProject?.orchestratorMode === "v2"}
 								loadingOlder={conversation.loadingOlder}
 								olderError={conversation.olderError}
 								onLoadOlder={conversation.loadOlder}

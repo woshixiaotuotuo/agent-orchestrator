@@ -26,6 +26,8 @@ describe("cloudPreviewMessages", () => {
 		expect(latestBotMessagePreview(cloudPreviewMessages(wake, false))?.text).toBe("internal notes");
 		const summary = event(6, "chat.activity", { turnId: "w", activity: { detail: { event: "orchestrator_message", orchestratorMessage: { kind: "digest", text: "While you were away", items: ["CI is green."] } } } });
 		expect(latestBotMessagePreview(cloudPreviewMessages([...wake, summary], true))?.text).toBe("CI is green.");
+		const steer = event(7, "chat.turn_steered", { turnId: "w", origin: "human" });
+		expect(latestBotMessagePreview(cloudPreviewMessages([...wake, steer, reply(8, "w", "Done.")], true))?.text).toContain("Done.");
 	});
 
 	it("shows a new orchestrator's hello, not the note that asked for it", () => {

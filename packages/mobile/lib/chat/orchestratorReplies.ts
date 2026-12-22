@@ -58,7 +58,7 @@ function asReply(item: ConversationItem): ConversationItem {
 		const { kind, text, detail, items } = item.detail.orchestratorMessage;
 		reply = {
 			kind: "message", id: item.id, turnId: item.turnId, sequence: item.sequence, revision: item.revision,
-			role: "assistant", origin: "provider", streaming: false, createdAt: item.createdAt,
+			role: "assistant", origin: "provider", streaming: false, card: true, createdAt: item.createdAt,
 			text: kind === "digest" ? (items ?? []).join("\n\n") : [text, detail].filter(Boolean).join("\n\n"),
 		};
 		cards.set(item, reply);

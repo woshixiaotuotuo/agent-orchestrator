@@ -885,7 +885,7 @@ export function ChatSessionScreen({ session: boardSession }: { session: MobileCh
 	// is rebuilt only when one of these changes, not on every event.
 	const menuSnapshot = conversation.snapshot;
 	const isOrchestrator = "projectName" in session;
-	const orchestratorV2 = useOrchestratorV2(config, isOrchestrator);
+	const orchestratorV2 = useOrchestratorV2(config, isOrchestrator, menuSnapshot?.turns.length ?? 0);
 	const menuReady = Boolean(menuSnapshot);
 	// The daemon refuses to rename the project orchestrator.
 	const menuCanCompact = Boolean(menuSnapshot && can(menuSnapshot, "compaction")) && !conversationActionUnsupported("compact", conversation.actionCodes.compact);

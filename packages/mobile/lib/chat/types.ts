@@ -111,6 +111,7 @@ export type ConversationContentSummary = { type: string; text?: string; sourceMe
 /** A file a message carries as an upload (a cloud session's attachment), not as a worktree path in its text. */
 export type MessageFile = { id: string; name: string; mimeType: string; size: number };
 export type ConversationMessage = {
+	card?: boolean;
 	kind: "message";
 	id: string;
 	turnId?: string;
