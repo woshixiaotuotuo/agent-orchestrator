@@ -64,6 +64,8 @@ export function cloudPreviewMessages(events: readonly CloudCpClientEvent[], hide
 		if (event.type === "chat.user_message") {
 			const origin = payload.origin === "automation" ? "automation" : "human";
 			messages.push({ role: "user", origin, text: str(payload.displayText) || str(payload.text), turnId, ...at });
+		} else if (event.type === "chat.turn_steered") {
+			for (const key of replies.keys()) if (key.startsWith(`${turnId}:`)) replies.delete(key);
 		} else if (event.type === "chat.activity") {
 			const detail = ((payload.activity as Record<string, unknown> | undefined)?.detail ?? {}) as Record<string, unknown>;
 			const told = detail.event === "orchestrator_message" ? detail.orchestratorMessage as Record<string, unknown> | undefined : undefined;
