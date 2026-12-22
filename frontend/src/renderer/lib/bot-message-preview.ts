@@ -42,8 +42,15 @@ const isFromUser = (message: PreviewableMessage) =>
 
 type PreviewableActivity = { turnId?: string; detail?: { event?: string; origin?: string; authoredByUser?: boolean; senderSessionId?: string; text?: string } };
 
-export function withSteeredTurns(messages: readonly PreviewableMessage[], activities: readonly PreviewableActivity[]): PreviewableMessage[] {
-	const steered = new Set(activities.flatMap(({ turnId, detail }) => (turnId && detail?.event === "steer" && isUsersSteer(detail) ? [turnId] : [])));
+export function withSteeredTurns(
+	messages: readonly PreviewableMessage[],
+	activities: readonly PreviewableActivity[],
+	turns: readonly { id: string; hasHumanPrompt?: boolean }[] = [],
+): PreviewableMessage[] {
+	const steered = new Set([
+		...activities.flatMap(({ turnId, detail }) => (turnId && detail?.event === "steer" && isUsersSteer(detail) ? [turnId] : [])),
+		...turns.flatMap((turn) => (turn.hasHumanPrompt ? [turn.id] : [])),
+	]);
 	return messages.map((message) => (message.turnId && steered.has(message.turnId) ? { ...message, inSteeredTurn: true } : message));
 }
 

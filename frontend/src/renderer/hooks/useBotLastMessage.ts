@@ -27,7 +27,7 @@ export const botLastMessageQueryOptions = (homeSessionId: string, hostId?: strin
 			signal,
 		});
 		if (error) throw error;
-		const messages = withSteeredTurns(data?.messages ?? [], data?.activities ?? []);
+		const messages = withSteeredTurns(data?.messages ?? [], data?.activities ?? [], data?.turns ?? []);
 		const preview = latestBotMessagePreview(messages);
 		if (!preview) {
 			const reply = messages.findLast((message) => message.role === "assistant");

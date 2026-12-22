@@ -61,6 +61,9 @@ describe("latestBotMessagePreview", () => {
 			[message({ sequence: 1, turnId: "t1", text: "[digest] Label fixed." })],
 			[{ turnId: "t1", detail: { event: "steer", origin: "human" } }],
 		))?.text).toBe("Label fixed.");
+		expect(latestBotMessagePreview(withSteeredTurns(
+			[message({ sequence: 1, turnId: "t2", text: "[digest] Long job done." })], [], [{ id: "t2", hasHumanPrompt: true }],
+		))?.text).toBe("Long job done.");
 	});
 
 	it("labels a message with attachments and no words", () => {
