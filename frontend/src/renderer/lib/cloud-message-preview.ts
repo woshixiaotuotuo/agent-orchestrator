@@ -67,7 +67,8 @@ export function cloudPreviewMessages(events: readonly CloudCpClientEvent[], hide
 		} else if (event.type === "chat.activity") {
 			const detail = ((payload.activity as Record<string, unknown> | undefined)?.detail ?? {}) as Record<string, unknown>;
 			const told = detail.event === "orchestrator_message" ? detail.orchestratorMessage as Record<string, unknown> | undefined : undefined;
-			if (told) messages.push({ role: "assistant", origin: "provider", text: str(told.text), ...at });
+			const lines = told?.kind === "digest" && Array.isArray(told.items) ? told.items.map(str).filter(Boolean).join("\n\n") : "";
+			if (told) messages.push({ role: "assistant", origin: "provider", text: lines || str(told.text), ...at });
 		} else if (event.type === "chat.assistant_delta" && !(hideWakes && lead.get(turnId) !== false)) {
 			const key = `${turnId || event.sequence}:${str(payload.itemId)}`;
 			const reply = replies.get(key);
