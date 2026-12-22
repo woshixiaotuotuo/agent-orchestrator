@@ -18,11 +18,23 @@ export function shownReplyText(text: string, { yours, streaming }: { yours: bool
 	return yours || mentionsQuestion(rest) ? rest : undefined;
 }
 
+type Written = { origin?: string; authoredByUser?: boolean; senderSessionId?: string; text?: string };
+
+const RELAYED = /^\[via [^\]\n]+\]/;
+
+const relayedOrAuthored = ({ authoredByUser, text }: Written) => authoredByUser === true || RELAYED.test(text ?? "");
+
+export const isUsersPrompt = (message: Written) =>
+	!message.senderSessionId && (message.origin === "human" || (message.origin === "automation" && relayedOrAuthored(message)));
+
+export const isUsersSteer = (detail: Written) =>
+	!detail.senderSessionId && (detail.origin !== "automation" || relayedOrAuthored(detail));
+
 type Reply = { kind: string; role?: string; text?: string; streaming?: boolean; turnId?: string };
 
 const stripped = new WeakMap<object, object>();
 
-export function shownDigestReplies<T extends Reply>(items: readonly T[], yourTurns: ReadonlySet<string>): readonly T[] {
+export function shownDigestReplies<T extends Reply>(items: readonly T[], yourTurns: ReadonlySet<string>, { keepStreaming = false } = {}): readonly T[] {
 	let changed = false;
 	const shown: T[] = [];
 	for (const item of items) {
@@ -31,7 +43,7 @@ export function shownDigestReplies<T extends Reply>(items: readonly T[], yourTur
 			continue;
 		}
 		const text = shownReplyText(item.text, { yours: item.turnId !== undefined && yourTurns.has(item.turnId), streaming: item.streaming });
-		if (text === item.text) {
+		if (text === item.text || (text === undefined && keepStreaming && item.streaming)) {
 			shown.push(item);
 			continue;
 		}

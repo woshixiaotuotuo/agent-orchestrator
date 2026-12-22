@@ -166,6 +166,7 @@ export type InputProperty = {
  * are meaningful without making the phone infer protocol-specific structures.
  */
 export type ActivityDetail = {
+	authoredByUser?: boolean;
 	text?: string;
 	textTruncated?: boolean;
 	command?: string;

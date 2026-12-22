@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { assistantMessageTimes, latestBotMessagePreview, type BotMessagePreview } from "../lib/bot-message-preview";
+import { assistantMessageTimes, latestBotMessagePreview, withSteeredTurns, type BotMessagePreview } from "../lib/bot-message-preview";
 import { CLOUD_CHAT_NEWEST } from "../lib/cloud-chat-history";
 import { CLOUD_PREVIEW_EVENT_TYPES, CLOUD_PROMPT_EVENT_TYPES, cloudPreviewMessages, missesPrompts } from "../lib/cloud-message-preview";
 import { clientForSessionHost } from "../lib/host-clients";
@@ -27,9 +27,13 @@ export const botLastMessageQueryOptions = (homeSessionId: string, hostId?: strin
 			signal,
 		});
 		if (error) throw error;
-		const messages = data?.messages ?? [];
+		const messages = withSteeredTurns(data?.messages ?? [], data?.activities ?? []);
 		const preview = latestBotMessagePreview(messages);
-		if (!preview) return null;
+		if (!preview) {
+			const reply = messages.findLast((message) => message.role === "assistant");
+			// A chat whose replies are all left for the summary has still been written to.
+			return reply ? { text: "", at: reply.createdAt, fromUser: false, assistantMessageTimes: [] } : null;
+		}
 		return {
 			...preview,
 			assistantMessageTimes: assistantMessageTimes(messages),

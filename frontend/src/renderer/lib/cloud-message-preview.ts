@@ -4,7 +4,7 @@ import type { PreviewableMessage } from "./bot-message-preview";
 import type { CloudCpClientEvent } from "./cloud-cp";
 
 /** The events a Cloud chat's preview is read from. */
-export const CLOUD_PREVIEW_EVENT_TYPES = ["chat.user_message", "chat.assistant_delta", "chat.activity", "chat.turn_interrupted"];
+export const CLOUD_PREVIEW_EVENT_TYPES = ["chat.user_message", "chat.assistant_delta", "chat.activity", "chat.turn_interrupted", "chat.turn_steered"];
 /** The events that say what started a turn, and whether it was taken back. */
 export const CLOUD_PROMPT_EVENT_TYPES = ["chat.user_message", "chat.turn_interrupted"];
 
@@ -48,11 +48,13 @@ export function cloudPreviewMessages(events: readonly CloudCpClientEvent[], hide
 	const replies = new Map<string, PreviewableMessage>();
 	const lead = new Map<string, boolean>();
 	const deleted = new Set<string>();
+	const steered = new Set<string>();
 	for (const event of events) {
 		const payload = payloadOf(event);
 		const turnId = str(payload.turnId);
 		if (event.type === "chat.user_message" && !lead.has(turnId)) lead.set(turnId, opensWake(event));
 		if (event.type === "chat.turn_interrupted" && payload.reason === "deleted" && turnId) deleted.add(turnId);
+		if (event.type === "chat.turn_steered" && payload.origin !== "automation" && turnId) steered.add(turnId);
 	}
 	for (const event of events) {
 		const payload = payloadOf(event);
@@ -73,7 +75,7 @@ export function cloudPreviewMessages(events: readonly CloudCpClientEvent[], hide
 				reply.text += str(payload.text);
 				continue;
 			}
-			const started: PreviewableMessage = { role: "assistant", origin: "provider", text: str(payload.text), turnId, ...at };
+			const started: PreviewableMessage = { role: "assistant", origin: "provider", text: str(payload.text), turnId, ...(steered.has(turnId) ? { inSteeredTurn: true } : {}), ...at };
 			replies.set(key, started);
 			messages.push(started);
 		}

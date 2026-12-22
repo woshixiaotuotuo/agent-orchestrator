@@ -1,4 +1,5 @@
 import { isSteer, isUserQueuePrompt, type ConversationActivity, type ConversationItem } from "../../types/conversation";
+import { isUsersSteer } from "../../../../../packages/shared/chat/digest-reply";
 import { automationOf, readAutomation } from "./AutomationMessage";
 import { isOrchestratorGreetingNote } from "./orchestratorGreeting";
 import { finalReply, isTaskTitleUpdate, isWorkerLead, needsYouNow, relayedVia, renamedTitle, workerUpdatesOf, type WorkerUpdate, type WorkerUpdateIndex } from "./WorkerUpdates";
@@ -20,7 +21,7 @@ export const turnUpdates = (items: readonly ConversationItem[], carried: Readonl
 const isSteerActivity = (item: ConversationItem): item is ConversationActivity => item.kind === "activity" && isSteer(item) && !item.detail?.senderSessionId;
 
 const isUsersWords = (item: ConversationItem) =>
-	isUserQueuePrompt(item) || relayedVia(item) !== null || (isSteerActivity(item) && item.detail?.origin !== "automation");
+	isUserQueuePrompt(item) || relayedVia(item) !== null || (isSteerActivity(item) && isUsersSteer(item.detail ?? {}));
 
 function isFeedbackSteer(item: ConversationItem): boolean {
 	if (!isSteerActivity(item)) return false;

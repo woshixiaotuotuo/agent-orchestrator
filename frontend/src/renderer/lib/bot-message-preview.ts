@@ -10,7 +10,7 @@
  * line the way a messaging app previews a chat: no routing marker, no
  * Markdown, HTML or link targets, only its first sentence.
  */
-import { shownReplyText, withoutDigestMarker } from "../../../../packages/shared/chat/digest-reply";
+import { isUsersPrompt, isUsersSteer, shownReplyText, withoutDigestMarker } from "../../../../packages/shared/chat/digest-reply";
 import { stagedAttachmentParts } from "../components/chat/messageAttachments";
 import { findBlocks } from "./chat-find";
 
@@ -20,6 +20,7 @@ export type PreviewableMessage = {
 	authoredByUser?: boolean;
 	text: string;
 	turnId?: string;
+	inSteeredTurn?: boolean;
 	/** Attachments the user sent with the message; the daemon leaves its text parts out. */
 	content?: readonly unknown[];
 	createdAt: string;
@@ -39,10 +40,17 @@ export type BotMessagePreview = {
 const isFromUser = (message: PreviewableMessage) =>
 	message.role === "user" && (message.origin === "human" || (message.origin === "automation" && message.authoredByUser === true));
 
+type PreviewableActivity = { turnId?: string; detail?: { event?: string; origin?: string; authoredByUser?: boolean; senderSessionId?: string; text?: string } };
+
+export function withSteeredTurns(messages: readonly PreviewableMessage[], activities: readonly PreviewableActivity[]): PreviewableMessage[] {
+	const steered = new Set(activities.flatMap(({ turnId, detail }) => (turnId && detail?.event === "steer" && isUsersSteer(detail) ? [turnId] : [])));
+	return messages.map((message) => (message.turnId && steered.has(message.turnId) ? { ...message, inSteeredTurn: true } : message));
+}
+
 function shownInBotChat(messages: readonly PreviewableMessage[]): PreviewableMessage[] {
-	const yours = new Set(messages.filter(isFromUser).map((message) => message.turnId));
+	const yours = new Set(messages.filter((message) => message.role === "user" && isUsersPrompt(message)).map((message) => message.turnId));
 	return messages.filter((message) => message.role === "assistant"
-		? shownReplyText(message.text, { yours: message.turnId !== undefined && yours.has(message.turnId) }) !== undefined
+		? shownReplyText(message.text, { yours: message.inSteeredTurn === true || (message.turnId !== undefined && yours.has(message.turnId)) }) !== undefined
 		: isFromUser(message));
 }
 

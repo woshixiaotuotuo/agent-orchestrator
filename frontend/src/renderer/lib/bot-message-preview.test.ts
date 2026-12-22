@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { latestBotMessagePreview, messagePreviewText, type PreviewableMessage } from "./bot-message-preview";
+import { latestBotMessagePreview, withSteeredTurns, messagePreviewText, type PreviewableMessage } from "./bot-message-preview";
 
 function message(overrides: Partial<PreviewableMessage> & Pick<PreviewableMessage, "sequence">): PreviewableMessage {
 	return { role: "assistant", origin: "provider", text: "reply", createdAt: `2026-12-01T10:00:0${overrides.sequence}Z`, ...overrides };
@@ -57,6 +57,10 @@ describe("latestBotMessagePreview", () => {
 			message({ sequence: 1, turnId: "t1", role: "user", origin: "human", text: "Status" }),
 			message({ sequence: 2, turnId: "t1", text: "[digest] All green." }),
 		])?.text).toBe("All green.");
+		expect(latestBotMessagePreview(withSteeredTurns(
+			[message({ sequence: 1, turnId: "t1", text: "[digest] Label fixed." })],
+			[{ turnId: "t1", detail: { event: "steer", origin: "human" } }],
+		))?.text).toBe("Label fixed.");
 	});
 
 	it("labels a message with attachments and no words", () => {
