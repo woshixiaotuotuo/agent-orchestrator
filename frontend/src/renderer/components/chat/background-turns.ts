@@ -1,5 +1,5 @@
-import { isSteer, isUserQueuePrompt, type ConversationActivity, type ConversationItem } from "../../types/conversation";
-import { isUsersSteer } from "../../../../../packages/shared/chat/digest-reply";
+import { isSteer, isUserQueuePrompt, type ConversationActivity, type ConversationItem, type ConversationSnapshot } from "../../types/conversation";
+import { isUnloadedAOTurn, isUsersSteer } from "../../../../../packages/shared/chat/digest-reply";
 import { automationOf, readAutomation } from "./AutomationMessage";
 import { isOrchestratorGreetingNote } from "./orchestratorGreeting";
 import { finalReply, isTaskTitleUpdate, isWorkerLead, needsYouNow, relayedVia, renamedTitle, workerUpdatesOf, type WorkerUpdate, type WorkerUpdateIndex } from "./WorkerUpdates";
@@ -72,13 +72,15 @@ export function isDaemonLead(lead: ConversationItem | undefined): boolean {
  * opening message: a bot chat hides AO's prompts, which would otherwise make a
  * wake turn read as the user's.
  */
-export function daemonTurnIds(items: readonly ConversationItem[]): ReadonlySet<string> {
+export function daemonTurnIds(items: readonly ConversationItem[], loaded?: Pick<ConversationSnapshot, "turns" | "hasMoreBefore">): ReadonlySet<string> {
+	const prompted = new Set(items.flatMap((item) => (item.kind === "message" && item.role === "user" ? [item.turnId] : [])));
+	const turns = new Map(loaded?.turns.map((turn) => [turn.id, turn]));
 	const seen = new Set<string>();
 	const daemon = new Set<string>();
 	for (const item of items) {
 		if (!item.turnId || seen.has(item.turnId)) continue;
 		seen.add(item.turnId);
-		if (isDaemonLead(item)) daemon.add(item.turnId);
+		if (isDaemonLead(item) || (loaded && !prompted.has(item.turnId) && isUnloadedAOTurn(turns.get(item.turnId), loaded.hasMoreBefore))) daemon.add(item.turnId);
 	}
 	return daemon;
 }

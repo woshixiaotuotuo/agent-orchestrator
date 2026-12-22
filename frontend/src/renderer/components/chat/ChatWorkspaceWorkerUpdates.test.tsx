@@ -1795,6 +1795,46 @@ describe("Orchestrator V2 chat", () => {
 		expect(screen.queryByText(/C is moving again/)).not.toBeInTheDocument();
 	});
 
+	const sources: [string, (turn: string) => ConversationItem[]][] = [
+		["a worker report", (turn) => [automation(turn, 20, "Why you woke: B reported done.")]],
+		["a follow-up", (turn) => [automation(turn, 20, "Why you woke: your follow-up fu_1 is due.")]],
+		["a routine", (turn) => [automation(turn, 20, "Why you woke: the morning brief routine.")]],
+		["a silent worker", (turn) => [automation(turn, 20, "Why you woke: C has been silent for an hour.")]],
+		["a steered report", (turn) => [
+			automation(turn, 20, "Why you woke: B needs input."),
+			{ kind: "activity", id: `${turn}-steer`, turnId: turn, sequence: 201, revision: 0, activityKind: "system", status: "completed", summary: "Steered", detail: { event: "steer", text: "Why you woke: C is stuck.", origin: "automation", senderLabel: "Worker · C" }, createdAt: at(20) },
+		]],
+		["a partly loaded turn", () => []],
+		["pull request feedback", (turn) => [ciPassed(turn, 20)]],
+	];
+	const cases = sources.flatMap(([source, lead]) => (["off", "on"] as const).flatMap((toggle) => (["marked", "unmarked", "question"] as const).map((said) => ({ source, lead, toggle, said }))));
+
+	it.each(cases)("shows the right thing after $source, toggle $toggle, $said", ({ source, lead, toggle, said }) => {
+		const line = said === "question" ? "Should I merge #28?" : "#28 is green.";
+		const marked = said !== "unmarked";
+		const wake = source !== "pull request feedback";
+		const card = said === "marked" ? (toggle === "on" ? "digest" : undefined) : wake ? "tell" : undefined;
+		const items: ConversationItem[] = [
+			...lead("t20"),
+			reply("t20", 20, `${marked ? "[digest] " : ""}${line}`),
+			...(card ? [{
+				kind: "activity" as const, id: "t20-card", turnId: "t20", sequence: 209, revision: 0, activityKind: "system" as const, status: "completed" as const, summary: line,
+				detail: { event: "orchestrator_message" as const, orchestratorMessage: card === "digest" ? { kind: card, text: "While you were away", items: [line] } : { kind: card, text: line } }, createdAt: at(20),
+			}] : []),
+		];
+		const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+		queryClient.setQueryData(workspaceQueryKey, []);
+		render(
+			<QueryClientProvider client={queryClient}>
+				<TooltipProvider>
+					<ChatWorkspace snapshot={{ ...snapshot(items), hasMoreBefore: source === "a partly loaded turn" }} sessionRole="orchestrator" orchestratorV2 />
+				</TooltipProvider>
+			</QueryClientProvider>,
+		);
+		expect(screen.queryByText(/\[digest\]/)).not.toBeInTheDocument();
+		expect(screen.queryAllByText(line)).toHaveLength(said === "marked" && toggle === "off" ? 0 : 1);
+	});
+
 	it("keeps today's view in V1", async () => {
 		const user = userEvent.setup();
 		renderInMode("v1");

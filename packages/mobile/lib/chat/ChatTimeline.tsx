@@ -87,7 +87,7 @@ import { ChatScroll } from "../../modules/chat-scroll";
 import { createFieldReveals, fieldRevealOffset, RevealFocusedField } from "./fieldReveal";
 import { ReplyPacingContext, usePacedReply, type ReplyPacing } from "./usePacedReply";
 import { LiveRepliesContext, useLiveReplyText, type LiveReplies } from "./liveReplies";
-import { orchestratorItems, OrchestratorUserTurns, useOrchestratorUserTurns } from "./orchestratorReplies";
+import { orchestratorItems, OrchestratorUserTurns, useOrchestratorUserTurns, useWakeTurns } from "./orchestratorReplies";
 import { FollowScrollView, glideStyles, useFollowGlide } from "./followGlide";
 import { useReducedMotion } from "../useReducedMotion";
 
@@ -244,6 +244,7 @@ function Timeline({
 	sendAnchor,
 	liveReplies,
 	orchestrator = false,
+	orchestratorV2 = false,
 	emptyHeading,
 }: {
 	snapshot: ConversationSnapshot;
@@ -328,6 +329,7 @@ function Timeline({
 	/** Streaming replies' newer text than `snapshot` has (see useConversation's `liveReplies`). */
 	liveReplies?: LiveReplies;
 	orchestrator?: boolean;
+	orchestratorV2?: boolean;
 	/** What an empty conversation asks for, when not the default "Start with a task" (an orchestrator's). */
 	emptyHeading?: string;
 }) {
@@ -577,12 +579,13 @@ function Timeline({
 	// A message just sent shows at once, drawn from the send until the conversation has it.
 	// Matched against every item: a send the daemon queued sits in the queue, not the list.
 	const yourTurns = useOrchestratorUserTurns(snapshot.items, orchestrator);
+	const wakeTurns = useWakeTurns(snapshot, orchestrator && orchestratorV2);
 	const items = useMemo(() => {
-		const readable = [...orchestratorItems(readableConversationItems(snapshot, sentTurnId), yourTurns)];
+		const readable = [...orchestratorItems(readableConversationItems(snapshot, sentTurnId), yourTurns, wakeTurns)];
 		if (!anchor?.text || snapshot.items.some((item) => matchesSend(item, anchor))) return readable;
 		const optimistic = optimisticSentItem(anchor, newestSequence(snapshot.items));
 		return optimistic ? [...readable, optimistic] : readable;
-	}, [anchor, sentTurnId, snapshot, yourTurns]);
+	}, [anchor, sentTurnId, snapshot, wakeTurns, yourTurns]);
 	// Each worker's newest report, read once per item list and kept as the same set
 	// until some worker reports again, so settled rows stay idle while a reply streams.
 	const latestKeys = useMemo(() => latestWorkerUpdateKeys(items), [items]);

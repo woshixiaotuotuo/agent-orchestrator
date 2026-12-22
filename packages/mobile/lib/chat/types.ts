@@ -59,6 +59,7 @@ export type DiffFile = {
 export type TurnDiff = { files: DiffFile[]; truncated?: boolean };
 
 export type ConversationTurn = {
+	failureCode?: string;
 	id: string;
 	state: TurnState;
 	providerTurnId?: string;
@@ -123,6 +124,7 @@ export type ConversationMessage = {
 	files?: MessageFile[];
 	streaming: boolean;
 	delivery?: DeliveryState;
+	continuation?: boolean;
 	authoredByUser?: boolean;
 	senderLabel?: string;
 	/** Who in a shared Cloud session sent this prompt, when it wasn't the reader. */
@@ -166,6 +168,7 @@ export type InputProperty = {
  * are meaningful without making the phone infer protocol-specific structures.
  */
 export type ActivityDetail = {
+	orchestratorMessage?: { kind: "tell" | "digest"; text: string; detail?: string; items?: string[] };
 	authoredByUser?: boolean;
 	text?: string;
 	textTruncated?: boolean;
